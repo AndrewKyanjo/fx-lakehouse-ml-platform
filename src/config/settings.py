@@ -36,3 +36,7 @@ class Settings(BaseSettings):
 
     # API Security
     api_key: str = Field(default="dev-local-api-key")
+
+    @property
+    def forex_pairs(self) -> list[str]:
+        return [p.strip().upper() for p in self.forex_pairs_raw.split(",") if p.strip()]
