@@ -40,3 +40,8 @@ class Settings(BaseSettings):
     @property
     def forex_pairs(self) -> list[str]:
         return [p.strip().upper() for p in self.forex_pairs_raw.split(",") if p.strip()]
+
+
+@lru_cache
+def get_settings() -> Settings:
+    return Settings()
