@@ -43,3 +43,7 @@ def load_silver_to_postgres() -> None:
         chunksize=500,
     )
     logger.info("Loaded %d rows -> silver.forex_quotes", len(df))
+
+
+if __name__ == "__main__":
+    load_silver_to_postgres()
