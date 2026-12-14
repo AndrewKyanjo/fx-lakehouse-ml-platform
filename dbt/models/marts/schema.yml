@@ -1,0 +1,35 @@
+version: 2
+
+models:
+  - name: mart_forex_daily_summary
+    description: "Daily Gold-layer forex rates with 7d/30d moving averages and rolling volatility."
+    columns:
+      - name: quote_id
+        tests: [not_null, unique]
+      - name: pair
+        tests: [not_null]
+      - name: rate
+        tests: [not_null]
+      - name: quote_date
+        tests: [not_null]
+
+  - name: mart_forex_volatility
+    description: "Pair-level volatility summary and regime classification."
+    columns:
+      - name: pair
+        tests: [not_null, unique]
+      - name: volatility_regime
+        tests:
+          - not_null
+          - accepted_values:
+              values: ["LOW", "NORMAL", "HIGH"]
+
+  - name: mart_currency_correlations
+    description: "Pairwise Pearson correlation of daily forex returns."
+    columns:
+      - name: pair_a
+        tests: [not_null]
+      - name: pair_b
+        tests: [not_null]
+      - name: return_correlation
+        tests: [not_null]
