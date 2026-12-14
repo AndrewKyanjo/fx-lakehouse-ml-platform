@@ -1,0 +1,45 @@
+# ── Secrets & credentials ──────────────────────────────
+.env
+.env.*
+!.env.example
+*.json.key
+*.pem
+credentials/
+secrets/
+
+# ── Local data & lakehouse state ───────────────────────
+data/
+logs/
+minio_data/
+delta_lake/
+*.parquet
+*.delta/
+
+# ── Python ─────────────────────────────────────────────
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# ── dbt ────────────────────────────────────────────────
+dbt_forex/target/
+dbt_forex/dbt_packages/
+dbt_forex/logs/
+
+# ── Airflow ────────────────────────────────────────────
+airflow-logs/
+airflow.cfg
+
+# ── Docker ─────────────────────────────────────────────
+*.pid
+docker-compose.override.yml
+
+# ── IDE / OS ───────────────────────────────────────────
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
