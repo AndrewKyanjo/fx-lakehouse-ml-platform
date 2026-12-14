@@ -41,3 +41,10 @@ class BronzeS3Consumer:
         self.dlq = Producer(
             {"bootstrap.servers": self.settings.kafka_bootstrap_servers}
         )
+
+    def _ensure_bucket(self, bucket: str) -> None:
+        try:
+            self.s3.head_bucket(Bucket=bucket)
+        except ClientError:
+            self.s3.create_bucket(Bucket=bucket)
+            logger.info("Created S3/MinIO bucket: %s", bucket)
