@@ -96,3 +96,7 @@ def run() -> None:
         logger.info("Created Silver Delta table (%d rows): %s", silver_df.count(), silver_path)
 
     spark.stop()
+
+
+if __name__ == "__main__":
+    run()
