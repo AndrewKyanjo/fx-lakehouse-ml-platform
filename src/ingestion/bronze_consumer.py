@@ -48,3 +48,25 @@ class BronzeS3Consumer:
         except ClientError:
             self.s3.create_bucket(Bucket=bucket)
             logger.info("Created S3/MinIO bucket: %s", bucket)
+
+    def _flush_parquet(self, records: list[dict]) -> str:
+        ingest_date = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+        key = f"raw_quotes/ingest_date={ingest_date}/batch_{uuid4().hex[:12]}.parquet"
+
+        table = pa.Table.from_pylist(records)
+        buffer = io.BytesIO()
+        pq.write_table(table, buffer, compression="snappy")
+        buffer.seek(0)
+
+        self.s3.put_object(
+            Bucket=self.settings.s3_bronze_bucket,
+            Key=key,
+            Body=buffer.getvalue(),
+        )
+        logger.info(
+            "Wrote %d records -> s3://%s/%s",
+            len(records),
+            self.settings.s3_bronze_bucket,
+            key,
+        )
+        return key
