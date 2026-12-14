@@ -48,3 +48,36 @@ def delivery_report(err, msg):
         print(
             f"  ✓ acked  topic={msg.topic()} partition={msg.partition()} offset={msg.offset()}"
         )
+
+
+def main():
+    settings = get_settings()
+    producer = Producer({"bootstrap.servers": settings.kafka_bootstrap_servers})
+
+    print(f"Broker : {settings.kafka_bootstrap_servers}")
+    print(f"Topic  : {settings.kafka_forex_topic}")
+    print("Sending one message every 2–6 seconds. Press Ctrl+C to stop.\n")
+
+    sent = 0
+    try:
+        while True:
+            payload = make_message()
+            producer.produce(
+                topic=settings.kafka_forex_topic,
+                key=payload["pair"],  # partition key
+                value=json.dumps(payload),
+                callback=delivery_report,
+            )
+            producer.poll(0)  # fire delivery callbacks
+            sent += 1
+            print(f"[{sent:03d}] produced {payload['pair']} @ {payload['rate']}")
+
+            delay = random.uniform(2, 6)
+            print(f"       sleeping {delay:.1f}s ...\n")
+            time.sleep(delay)
+
+    except KeyboardInterrupt:
+        print("\nCtrl+C received — shutting down.")
+    finally:
+        leftover = producer.flush(10)  # wait up to 10s for undelivered messages
+        print(f"Done. Sent {sent} messages. Unflushed: {leftover} (should be 0).")
