@@ -8,3 +8,15 @@ RUN pip install --no-cache-dir \
     delta-spark==3.2.0 \
     pydantic \
     pydantic-settings
+
+# Pre-download Delta Lake & Hadoop AWS JARs directly into Spark's jars directory
+RUN curl -fL --retry 5 -o /opt/spark/jars/delta-spark_2.12-3.2.0.jar \
+      https://repo1.maven.org/maven2/io/delta/delta-spark_2.12/3.2.0/delta-spark_2.12-3.2.0.jar && \
+    curl -fL --retry 5 -o /opt/spark/jars/delta-storage-3.2.0.jar \
+      https://repo1.maven.org/maven2/io/delta/delta-storage/3.2.0/delta-storage-3.2.0.jar && \
+    curl -fL --retry 5 -o /opt/spark/jars/antlr4-runtime-4.9.3.jar \
+      https://repo1.maven.org/maven2/org/antlr/antlr4-runtime/4.9.3/antlr4-runtime-4.9.3.jar && \
+    curl -fL --retry 5 -o /opt/spark/jars/hadoop-aws-3.3.4.jar \
+      https://repo1.maven.org/maven2/org/apache/hadoop/hadoop-aws/3.3.4/hadoop-aws-3.3.4.jar && \
+    curl -fL --retry 5 -o /opt/spark/jars/aws-java-sdk-bundle-1.12.262.jar \
+      https://repo1.maven.org/maven2/com/amazonaws/aws-java-sdk-bundle/1.12.262/aws-java-sdk-bundle-1.12.262.jar
