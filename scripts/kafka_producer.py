@@ -1,0 +1,40 @@
+"""
+Smoke test: produce random Forex-like quotes to Kafka at random intervals.
+
+This is a throwaway diagnostic script to verify Kafka connectivity.
+It is NOT part of the production ingestion pipeline.
+
+Usage (from repo root, with venv activated):
+    python scripts/kafka_smoke_producer.py
+"""
+
+import json
+import random
+import time
+from datetime import datetime, timezone
+
+from confluent_kafka import Producer
+
+from src.config.settings import get_settings
+
+# Base rates so the numbers look plausible rather than totally random
+BASE_RATES = {
+    "USD/EUR": 0.92,
+    "GBP/USD": 1.27,
+    "USD/JPY": 149.5,
+    "USD/UGX": 3750.0,
+    "EUR/GBP": 0.86,
+}
+
+
+def make_message() -> dict:
+    """Generate one fake Forex quote payload (the shape your real pipeline will use)."""
+    pair = random.choice(list(BASE_RATES))
+    rate = round(BASE_RATES[pair] * random.uniform(0.98, 1.02), 5)
+    return {
+        "pair": pair,
+        "rate": rate,
+        "timestamp": datetime.now(timezone.utc).isoformat(),
+        "source": "smoke_test",
+        "batch_id": f"smoke-{int(time.time())}",
+    }
