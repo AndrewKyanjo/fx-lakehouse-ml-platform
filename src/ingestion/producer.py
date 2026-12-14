@@ -29,3 +29,20 @@ def ensure_topics(
             logger.info("Created topic: %s (%d partitions)", topic, num_partitions)
         except Exception as exc:
             logger.warning("Topic %s creation skipped: %s", topic, exc)
+
+
+class ForexKafkaProducer:
+    def __init__(self) -> None:
+        self.settings = get_settings()
+        ensure_topics(
+            self.settings.kafka_bootstrap_servers,
+            [self.settings.kafka_forex_topic, "forex.quotes.dlq"],
+        )
+        self.producer = Producer(
+            {
+                "bootstrap.servers": self.settings.kafka_bootstrap_servers,
+                "acks": "all",
+                "enable.idempotence": True,
+                "retries": 5,
+            }
+        )
