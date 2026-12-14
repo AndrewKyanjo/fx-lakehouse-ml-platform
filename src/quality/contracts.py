@@ -12,3 +12,8 @@ class ForexQuoteEvent(BaseModel):
     source: str
     batch_id: str = Field(default_factory=lambda: str(uuid4()))
     ingested_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
+    @field_validator("pair", "base_currency", "quote_currency")
+    @classmethod
+    def uppercase_codes(cls, v: str) -> str:
+        return v.strip().upper()
