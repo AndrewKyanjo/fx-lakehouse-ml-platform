@@ -24,3 +24,39 @@ def ensure_silver_bucket() -> None:
         s3.head_bucket(Bucket=bucket)
     except ClientError:
         s3.create_bucket(Bucket=bucket)
+
+
+def transform_bronze_to_silver(bronze_df: DataFrame) -> DataFrame:
+    # 1. Standardize types & filter invalid rates
+    cleaned = (
+        bronze_df.withColumn("event_timestamp", F.to_timestamp("event_timestamp"))
+        .withColumn("ingested_at", F.to_timestamp("ingested_at"))
+        .withColumn("quote_date", F.to_date("event_timestamp"))
+        .withColumn("rate", F.col("rate").cast("double"))
+        .filter(F.col("pair").isNotNull() & (F.col("rate") > 0) & F.col("quote_date").isNotNull())
+    )
+
+    # 2. Deduplicate: keep latest ingested record per (pair, quote_date)
+    dedup_win = Window.partitionBy("pair", "quote_date").orderBy(F.col("ingested_at").desc())
+    deduped = (
+        cleaned.withColumn("_rn", F.row_number().over(dedup_win))
+        .filter(F.col("_rn") == 1)
+        .drop("_rn")
+    )
+
+    # 3. Enrich: daily & log returns + anomaly flag
+    order_win = Window.partitionBy("pair").orderBy("quote_date")
+    enriched = (
+        deduped.withColumn("prev_rate", F.lag("rate").over(order_win))
+        .withColumn(
+            "daily_return",
+            F.when(F.col("prev_rate").isNotNull(), (F.col("rate") - F.col("prev_rate")) / F.col("prev_rate")),
+        )
+        .withColumn(
+            "log_return",
+            F.when(F.col("prev_rate").isNotNull(), F.log(F.col("rate") / F.col("prev_rate"))),
+        )
+        .withColumn("is_outlier", F.coalesce(F.abs(F.col("daily_return")) > 0.05, F.lit(False)))
+        .withColumn("silver_processed_at", F.current_timestamp())
+    )
+    return enriched
