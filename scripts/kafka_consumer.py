@@ -60,3 +60,7 @@ def main():
     finally:
         consumer.close()
         print("\nConsumer closed.")
+
+
+if __name__ == "__main__":
+    main()
