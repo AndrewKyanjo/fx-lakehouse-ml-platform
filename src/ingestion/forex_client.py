@@ -14,3 +14,38 @@ class OpenERApiClient(BaseForexClient):
     """Free, keyless live rates API supporting major pairs + USD/UGX."""
 
     BASE_URL = "https://open.er-api.com/v6/latest"
+
+    def fetch_quotes(self, pairs: list[str]) -> list[ForexQuoteEvent]:
+        batch_id = str(uuid4())
+        events: list[ForexQuoteEvent] = []
+        bases = {p.split("/")[0].upper() for p in pairs}
+
+        with httpx.Client(timeout=15.0) as client:
+            rates_by_base: dict[str, dict] = {}
+            for base in bases:
+                resp = client.get(f"{self.BASE_URL}/{base}")
+                resp.raise_for_status()
+                rates_by_base[base] = resp.json()
+
+        for pair in pairs:
+            base, quote = pair.upper().split("/")
+            payload = rates_by_base[base]
+            rate = payload.get("rates", {}).get(quote)
+            if rate is None:
+                continue
+
+            ts = datetime.fromtimestamp(
+                payload["time_last_update_unix"], tz=timezone.utc
+            )
+            events.append(
+                ForexQuoteEvent(
+                    pair=f"{base}/{quote}",
+                    base_currency=base,
+                    quote_currency=quote,
+                    rate=float(rate),
+                    event_timestamp=ts,
+                    source="open_er_api",
+                    batch_id=batch_id,
+                )
+            )
+        return events
