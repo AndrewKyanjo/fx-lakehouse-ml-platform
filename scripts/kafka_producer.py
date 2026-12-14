@@ -38,3 +38,13 @@ def make_message() -> dict:
         "source": "smoke_test",
         "batch_id": f"smoke-{int(time.time())}",
     }
+
+
+def delivery_report(err, msg):
+    """confluent-kafka calls this once the broker acknowledges (or rejects) a message."""
+    if err is not None:
+        print(f"  ✗ DELIVERY FAILED: {err}")
+    else:
+        print(
+            f"  ✓ acked  topic={msg.topic()} partition={msg.partition()} offset={msg.offset()}"
+        )
