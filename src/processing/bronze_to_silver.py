@@ -60,3 +60,39 @@ def transform_bronze_to_silver(bronze_df: DataFrame) -> DataFrame:
         .withColumn("silver_processed_at", F.current_timestamp())
     )
     return enriched
+
+
+def run() -> None:
+    ensure_silver_bucket()
+    spark = build_spark_session()
+    spark.sparkContext.setLogLevel("WARN")
+
+    bronze_path = f"s3a://{os.getenv('S3_BRONZE_BUCKET', 'forex-bronze')}/raw_quotes/"
+    silver_path = f"s3a://{os.getenv('S3_SILVER_BUCKET', 'forex-silver')}/forex_quotes_silver"
+
+    bronze_df = spark.read.parquet(bronze_path)
+    silver_df = transform_bronze_to_silver(bronze_df)
+
+    if DeltaTable.isDeltaTable(spark, silver_path):
+        target = DeltaTable.forPath(spark, silver_path)
+        (
+            target.alias("t")
+            .merge(
+                silver_df.alias("s"),
+                "t.pair = s.pair AND t.quote_date = s.quote_date",
+            )
+            .whenMatchedUpdateAll()
+            .whenNotMatchedInsertAll()
+            .execute()
+        )
+        logger.info("Merged %d rows into Silver Delta table: %s", silver_df.count(), silver_path)
+    else:
+        (
+            silver_df.write.format("delta")
+            .mode("overwrite")
+            .partitionBy("pair")
+            .save(silver_path)
+        )
+        logger.info("Created Silver Delta table (%d rows): %s", silver_df.count(), silver_path)
+
+    spark.stop()
