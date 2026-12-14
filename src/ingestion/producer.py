@@ -58,3 +58,13 @@ class ForexKafkaProducer:
                 msg.offset(),
                 msg.key().decode(),
             )
+
+    def publish(self, events: list[ForexQuoteEvent]) -> None:
+        for event in events:
+            self.producer.produce(
+                topic=self.settings.kafka_forex_topic,
+                key=event.pair.encode("utf-8"),
+                value=event.model_dump_json().encode("utf-8"),
+                on_delivery=self._on_delivery,
+            )
+        self.producer.flush(timeout=15)
