@@ -46,3 +46,24 @@ services:
       S3_BRONZE_BUCKET: ${S3_BRONZE_BUCKET:-forex-bronze}
       S3_SILVER_BUCKET: ${S3_SILVER_BUCKET:-forex-silver}
     command: /opt/spark/bin/spark-submit src/processing/bronze_to_silver.py
+
+  postgres:
+    image: postgres:16-alpine
+    container_name: forex-postgres
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-forex_dw}
+      POSTGRES_USER: ${POSTGRES_USER:-forex_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change_me}
+    ports:
+      - "5433:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./postgres/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-forex_user} -d ${POSTGRES_DB:-forex_dw}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  postgres_data:
