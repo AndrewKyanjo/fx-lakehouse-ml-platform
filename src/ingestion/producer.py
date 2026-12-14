@@ -68,3 +68,10 @@ class ForexKafkaProducer:
                 on_delivery=self._on_delivery,
             )
         self.producer.flush(timeout=15)
+
+
+if __name__ == "__main__":
+    settings = get_settings()
+    client = OpenERApiClient()
+    events = client.fetch_quotes(settings.forex_pairs)
+    ForexKafkaProducer().publish(events)
