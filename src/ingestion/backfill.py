@@ -66,3 +66,7 @@ def backfill_frankfurter(
         settings.s3_bronze_bucket,
         key,
     )
+
+
+if __name__ == "__main__":
+    backfill_frankfurter()
