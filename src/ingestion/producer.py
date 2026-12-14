@@ -46,3 +46,15 @@ class ForexKafkaProducer:
                 "retries": 5,
             }
         )
+
+    def _on_delivery(self, err, msg) -> None:
+        if err:
+            logger.error("Delivery failed: %s", err)
+        else:
+            logger.info(
+                "Acked %s[%d]@%d key=%s",
+                msg.topic(),
+                msg.partition(),
+                msg.offset(),
+                msg.key().decode(),
+            )
