@@ -70,3 +70,41 @@ class BronzeS3Consumer:
             key,
         )
         return key
+
+    def run(self, max_empty_polls: int = 5) -> None:
+        self.consumer.subscribe([self.settings.kafka_forex_topic])
+        buffer: list[dict] = []
+        empty_polls = 0
+
+        try:
+            while empty_polls < max_empty_polls:
+                msg = self.consumer.poll(timeout=2.0)
+                if msg is None:
+                    empty_polls += 1
+                    continue
+                if msg.error():
+                    logger.error("Consumer error: %s", msg.error())
+                    continue
+
+                empty_polls = 0
+                try:
+                    event = ForexQuoteEvent.model_validate_json(msg.value())
+                    buffer.append(event.model_dump(mode="json"))
+                except ValidationError as exc:
+                    logger.warning("Invalid payload -> DLQ: %s", exc)
+                    self.dlq.produce(
+                        "forex.quotes.dlq", key=msg.key(), value=msg.value()
+                    )
+                    self.dlq.flush()
+                    continue
+
+                if len(buffer) >= self.batch_size:
+                    self._flush_parquet(buffer)
+                    self.consumer.commit(asynchronous=False)
+                    buffer.clear()
+
+            if buffer:
+                self._flush_parquet(buffer)
+                self.consumer.commit(asynchronous=False)
+        finally:
+            self.consumer.close()
