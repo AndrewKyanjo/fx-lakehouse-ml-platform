@@ -108,3 +108,7 @@ class BronzeS3Consumer:
                 self.consumer.commit(asynchronous=False)
         finally:
             self.consumer.close()
+
+
+if __name__ == "__main__":
+    BronzeS3Consumer(batch_size=10).run()
