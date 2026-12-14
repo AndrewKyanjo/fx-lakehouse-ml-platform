@@ -10,3 +10,7 @@ class BaseForexClient(ABC):
     def fetch_quotes(self, pairs: list[str]) -> list[ForexQuoteEvent]:
         """Fetch and validate quotes for the requested currency pair"""
         
+class OpenERApiClient(BaseForexClient):
+    """Free, keyless live rates API supporting major pairs + USD/UGX."""
+
+    BASE_URL = "https://open.er-api.com/v6/latest"
