@@ -81,3 +81,7 @@ def main():
     finally:
         leftover = producer.flush(10)  # wait up to 10s for undelivered messages
         print(f"Done. Sent {sent} messages. Unflushed: {leftover} (should be 0).")
+
+
+if __name__ == "__main__":
+    main()
