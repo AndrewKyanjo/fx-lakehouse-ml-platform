@@ -20,3 +20,16 @@ def on_task_failure(context: dict) -> None:
         context.get("run_id"),
         ti.log_url,
     )
+
+
+def task_ingest_quotes() -> None:
+    from src.config.settings import get_settings
+    from src.ingestion.forex_client import OpenERApiClient
+    from src.ingestion.producer import ForexKafkaProducer
+
+    settings = get_settings()
+    #events = OpenERApiClient().fetch_quotes(settings.forex_pairs)
+    #ForexKafkaProducer().publish(events)
+    events = get_forex_client().fetch_quotes(settings.forex_pairs)
+    ForexKafkaProducer().publish(events)
+    
