@@ -1,0 +1,18 @@
+from datetime import date
+
+from fastapi import APIRouter, Depends, HTTPException, Query
+from sqlalchemy import text
+from typing import Annotated
+
+from api.auth import verify_api_key
+from api.db import get_engine
+from api.schema import HistoryPoint, HistoryResponse, LatestQuoteResponse, VolatilityResponse
+
+router = APIRouter(prefix="/api/v1", tags=["Forex Analytics"], dependencies=[Depends(verify_api_key)])
+
+
+def normalize_pair(raw_pair: str) -> str:
+    cleaned = raw_pair.strip().upper().replace("-", "/")
+    if len(cleaned) != 7 or "/" not in cleaned:
+        raise HTTPException(status_code=400, detail="Pair must be formatted like USD-EUR or USD/EUR")
+    return cleaned
