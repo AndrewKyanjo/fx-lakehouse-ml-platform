@@ -1,0 +1,8 @@
+version: 2
+
+sources:
+  - name: silver
+    schema: silver
+    tables:
+      - name: forex_quotes
+        description: "Deduplicated and enriched Forex rates synced from Silver Delta Lake."
