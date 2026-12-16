@@ -1,6 +1,7 @@
 import logging
+
 from deltalake import DeltaTable
-from sqlalchemy import create_engine, text
+from sqlalchemy import create_engine, inspect, text
 
 from src.config.settings import get_settings
 
