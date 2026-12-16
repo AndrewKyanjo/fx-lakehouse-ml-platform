@@ -39,3 +39,9 @@ def task_consume_bronze() -> None:
     from src.ingestion.bronze_consumer import BronzeS3Consumer
 
     BronzeS3Consumer(batch_size=10).run(max_empty_polls=3)
+
+
+def task_load_silver_to_warehouse() -> None:
+    from src.processing.silver_to_warehouse import load_silver_to_postgres
+
+    load_silver_to_postgres()
