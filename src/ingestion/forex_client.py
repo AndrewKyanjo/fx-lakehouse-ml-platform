@@ -50,3 +50,51 @@ class OpenERApiClient(BaseForexClient):
                 )
             )
         return events
+
+
+class TwelveDataClient(BaseForexClient):
+    """Live intraday Forex quotes via Twelve Data REST API (free tier)."""
+
+    BASE_URL = "https://api.twelvedata.com/price"
+
+    def __init__(self, api_key: str) -> None:
+        self.api_key = api_key
+
+    def fetch_quotes(self, pairs: list[str]) -> list[ForexQuoteEvent]:
+        batch_id = str(uuid4())
+        symbols = ",".join(p.upper() for p in pairs)
+
+        with httpx.Client(timeout=15.0) as client:
+            resp = client.get(
+                self.BASE_URL,
+                params={"symbol": symbols, "apikey": self.api_key},
+            )
+            resp.raise_for_status()
+            payload = resp.json()
+
+        # Single pair returns {"price": "..."}; multiple pairs return {"USD/EUR": {"price": "..."}, ...}
+        if len(pairs) == 1 and "price" in payload:
+            payload = {pairs[0].upper(): payload}
+
+        now = datetime.now(UTC)
+        events: list[ForexQuoteEvent] = []
+        for pair in pairs:
+            pair_upper = pair.upper()
+            item = payload.get(pair_upper, {})
+            if "price" not in item:
+                logger.warning("Twelve Data missing price for %s: %s", pair_upper, item)
+                continue
+
+            base, quote = pair_upper.split("/")
+            events.append(
+                ForexQuoteEvent(
+                    pair=pair_upper,
+                    base_currency=base,
+                    quote_currency=quote,
+                    rate=float(item["price"]),
+                    event_timestamp=now,
+                    source="twelve_data",
+                    batch_id=batch_id,
+                )
+            )
+        return events
