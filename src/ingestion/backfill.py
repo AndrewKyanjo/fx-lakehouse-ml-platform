@@ -1,6 +1,6 @@
 import io
 import logging
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from uuid import uuid4
 
 import boto3
@@ -51,7 +51,7 @@ def backfill_frankfurter(
         aws_access_key_id=settings.s3_access_key,
         aws_secret_access_key=settings.s3_secret_key,
     )
-    ingest_date = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+    ingest_date = datetime.now(UTC).strftime("%Y-%m-%d")
     key = (
         f"raw_quotes/ingest_date={ingest_date}/backfill_{start_date}_{end_date}.parquet"
     )

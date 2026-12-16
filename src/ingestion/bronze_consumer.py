@@ -1,6 +1,6 @@
 import io
 import logging
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from uuid import uuid4
 
 import boto3
@@ -50,7 +50,7 @@ class BronzeS3Consumer:
             logger.info("Created S3/MinIO bucket: %s", bucket)
 
     def _flush_parquet(self, records: list[dict]) -> str:
-        ingest_date = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+        ingest_date = datetime.now(UTC).strftime("%Y-%m-%d")
         key = f"raw_quotes/ingest_date={ingest_date}/batch_{uuid4().hex[:12]}.parquet"
 
         table = pa.Table.from_pylist(records)

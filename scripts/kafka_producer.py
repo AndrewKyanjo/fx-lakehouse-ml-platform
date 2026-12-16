@@ -11,7 +11,7 @@ Usage (from repo root, with venv activated):
 import json
 import random
 import time
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from confluent_kafka import Producer
 
@@ -34,7 +34,7 @@ def make_message() -> dict:
     return {
         "pair": pair,
         "rate": rate,
-        "timestamp": datetime.now(timezone.utc).isoformat(),
+        "timestamp": datetime.now(UTC).isoformat(),
         "source": "smoke_test",
         "batch_id": f"smoke-{int(time.time())}",
     }

@@ -1,5 +1,6 @@
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from uuid import uuid4
+
 from pydantic import BaseModel, Field, field_validator
 
 
@@ -11,7 +12,7 @@ class ForexQuoteEvent(BaseModel):
     event_timestamp: datetime
     source: str
     batch_id: str = Field(default_factory=lambda: str(uuid4()))
-    ingested_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    ingested_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
 
     @field_validator("pair", "base_currency", "quote_currency")
     @classmethod
