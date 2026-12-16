@@ -37,9 +37,7 @@ class OpenERApiClient(BaseForexClient):
             if rate is None:
                 continue
 
-            ts = datetime.fromtimestamp(
-                payload["time_last_update_unix"], tz=timezone.utc
-            )
+            ts = datetime.fromtimestamp(payload["time_last_update_unix"], tz=UTC)
             events.append(
                 ForexQuoteEvent(
                     pair=f"{base}/{quote}",
