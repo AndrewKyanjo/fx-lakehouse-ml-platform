@@ -1,9 +1,11 @@
 import logging
+
 from confluent_kafka import Producer
 from confluent_kafka.admin import AdminClient, NewTopic
 
 from src.config.settings import get_settings
 from src.ingestion.forex_client import OpenERApiClient
+from src.ingestion.forex_client import get_forex_client
 from src.quality.contracts import ForexQuoteEvent
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
