@@ -63,3 +63,18 @@ def get_history(
         count=len(rows),
         records=[HistoryPoint(**dict(r)) for r in rows],
     )
+
+
+@router.get("/analytics/volatility", response_model=list[VolatilityResponse])
+def get_volatility_metrics():
+    sql = text("""
+        SELECT pair, latest_quote_date, latest_rate, current_30d_vol,
+               historical_annualized_vol, volatility_regime,
+               avg_rate_all_time, min_rate_all_time, max_rate_all_time,
+               outlier_days, total_trading_days
+        FROM forex_analytics.mart_forex_volatility
+        ORDER BY pair ASC
+    """)
+    with get_engine().connect() as conn:
+        rows = conn.execute(sql).mappings().all()
+    return [VolatilityResponse(**dict(r)) for r in rows]
