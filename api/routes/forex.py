@@ -33,3 +33,33 @@ def get_latest_rate(currency_pair: str):
     if not row:
         raise HTTPException(status_code=404, detail=f"No quotes found for {pair}")
     return dict(row)
+
+
+@router.get("/history/{currency_pair}", response_model=HistoryResponse)
+def get_history(
+    currency_pair: str,
+    start_date: Annotated[date | None, Query()] = None,
+    end_date: Annotated[date | None, Query()] = None,
+    limit: Annotated[int, Query(ge=1, le=1000)] = 90,
+):
+    pair = normalize_pair(currency_pair)
+    sql = text("""
+        SELECT quote_date, rate, daily_return, ma_7d, ma_30d, is_outlier
+        FROM forex_analytics.mart_forex_daily_summary
+        WHERE pair = :pair
+          AND (:start_date IS NULL OR quote_date >= :start_date)
+          AND (:end_date IS NULL OR quote_date <= :end_date)
+        ORDER BY quote_date DESC
+        LIMIT :limit
+    """)
+    with get_engine().connect() as conn:
+        rows = conn.execute(
+            sql, {"pair": pair, "start_date": start_date, "end_date": end_date, "limit": limit}
+        ).mappings().all()
+    if not rows:
+        raise HTTPException(status_code=404, detail=f"No history found for {pair}")
+    return HistoryResponse(
+        pair=pair,
+        count=len(rows),
+        records=[HistoryPoint(**dict(r)) for r in rows],
+    )
