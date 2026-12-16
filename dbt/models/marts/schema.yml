@@ -22,7 +22,8 @@ models:
         tests:
           - not_null
           - accepted_values:
-              values: ["LOW", "NORMAL", "HIGH"]
+              arguments:
+                values: ["LOW", "NORMAL", "HIGH"]
 
   - name: mart_currency_correlations
     description: "Pairwise Pearson correlation of daily forex returns."
