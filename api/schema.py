@@ -21,3 +21,9 @@ class HistoryPoint(BaseModel):
     ma_7d: float | None = None
     ma_30d: float | None = None
     is_outlier: bool
+
+
+class HistoryResponse(BaseModel):
+    pair: str
+    count: int
+    records: list[HistoryPoint]
