@@ -33,3 +33,9 @@ def task_ingest_quotes() -> None:
     events = get_forex_client().fetch_quotes(settings.forex_pairs)
     ForexKafkaProducer().publish(events)
     
+
+
+def task_consume_bronze() -> None:
+    from src.ingestion.bronze_consumer import BronzeS3Consumer
+
+    BronzeS3Consumer(batch_size=10).run(max_empty_polls=3)
