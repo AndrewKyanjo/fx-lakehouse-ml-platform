@@ -34,7 +34,7 @@ def make_message() -> dict:
     return {
         "pair": pair,
         "rate": rate,
-        "timestamp": datetime.now(timezone.utc).isoformat(),
+        "timestamp": datetime.now(UTC).isoformat(),
         "source": "smoke_test",
         "batch_id": f"smoke-{int(time.time())}",
     }
