@@ -27,6 +27,8 @@ __pycache__/
 
 # ── dbt ────────────────────────────────────────────────
 dbt_forex/target/
+dbt/target/
+dbt/.user.yml
 dbt_forex/dbt_packages/
 dbt_forex/logs/
 
