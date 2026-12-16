@@ -33,12 +33,14 @@ def load_silver_to_postgres() -> None:
 
     with engine.begin() as conn:
         conn.execute(text("CREATE SCHEMA IF NOT EXISTS silver;"))
+        if inspect(conn).has_table("forex_quotes", schema="silver"):
+            conn.execute(text("TRUNCATE TABLE silver.forex_quotes;"))
 
     df.to_sql(
         name="forex_quotes",
         con=engine,
         schema="silver",
-        if_exists="replace",
+        if_exists="append",
         index=False,
         method="multi",
         chunksize=500,
