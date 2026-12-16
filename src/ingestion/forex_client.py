@@ -13,6 +13,7 @@ class BaseForexClient(ABC):
     def fetch_quotes(self, pairs: list[str]) -> list[ForexQuoteEvent]:
         """Fetch and validate quotes for the requested currency pair"""
 
+
 class OpenERApiClient(BaseForexClient):
     """Free, keyless live rates API supporting major pairs + USD/UGX."""
 
@@ -98,3 +99,12 @@ class TwelveDataClient(BaseForexClient):
                 )
             )
         return events
+
+
+def get_forex_client() -> BaseForexClient:
+    """Factory: use Twelve Data when API key is configured, else fall back to OpenERApiClient."""
+    api_key = get_settings().twelve_data_api_key
+    if api_key and api_key != "your_free_twelvedata_key_here":
+        return TwelveDataClient(api_key=api_key)
+    logger.warning("TWELVE_DATA_API_KEY not set; falling back to OpenERApiClient")
+    return OpenERApiClient()
