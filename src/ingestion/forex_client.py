@@ -1,15 +1,18 @@
 from abc import ABC, abstractmethod
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from uuid import uuid4
+import logging
+
 import httpx
 
 from src.quality.contracts import ForexQuoteEvent
+from src.config.settings import get_settings
 
 class BaseForexClient(ABC):
     @abstractmethod
     def fetch_quotes(self, pairs: list[str]) -> list[ForexQuoteEvent]:
         """Fetch and validate quotes for the requested currency pair"""
-        
+
 class OpenERApiClient(BaseForexClient):
     """Free, keyless live rates API supporting major pairs + USD/UGX."""
 
