@@ -1,0 +1,16 @@
+name: "dbt_forex"
+version: "1.0.0"
+config-version: 2
+profile: "dbt_forex"
+
+model-paths: ["models"]
+test-paths: ["tests"]
+
+models:
+  dbt_forex:
+    staging:
+      +materialized: view
+      +schema: staging
+    marts:
+      +materialized: table
+      +schema: forex_analytics
