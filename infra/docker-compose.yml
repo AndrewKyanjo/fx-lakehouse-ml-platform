@@ -7,10 +7,11 @@ services:
     environment:
       KAFKA_NODE_ID: 1
       KAFKA_PROCESS_ROLES: broker,controller
-      KAFKA_LISTENERS: PLAINTEXT://0.0.0.0:9092,CONTROLLER://0.0.0.0:9093
-      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://localhost:9092
+      KAFKA_LISTENERS: PLAINTEXT://0.0.0.0:9092,PLAINTEXT_INTERNAL://0.0.0.0:29092,CONTROLLER://0.0.0.0:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://localhost:9092,PLAINTEXT_INTERNAL://kafka:29092
       KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
-      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT,PLAINTEXT_INTERNAL:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT_INTERNAL
       KAFKA_CONTROLLER_QUORUM_VOTERS: 1@localhost:9093
       KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
       KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
@@ -24,15 +25,15 @@ services:
       - "9000:9000"
       - "9001:9001"
     environment:
-      MINIO_ROOT_USER: minioadmin
-      MINIO_ROOT_PASSWORD: minioadmin_change_me
+      MINIO_ROOT_USER: ${S3_ACCESS_KEY:-minioadmin}
+      MINIO_ROOT_PASSWORD: ${S3_SECRET_KEY:-minioadmin_change_me}
     volumes:
       - ./minio_data:/data
-  
+
   spark-job:
     build:
-      context: .
-      dockerfile: Dockerfile.spark
+      context: ..
+      dockerfile: infra/Dockerfile.spark
     profiles: ["spark"]
     user: root
     working_dir: /app
@@ -65,5 +66,49 @@ services:
       timeout: 5s
       retries: 5
 
+  airflow:
+    build:
+      context: ..
+      dockerfile: infra/Dockerfile.airflow
+    profiles: ["airflow"]
+    container_name: forex-airflow
+    user: "${AIRFLOW_UID:-50000}:0"
+    group_add:
+      - "0"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "8080:8080"
+    environment:
+      PYTHONPATH: /opt/airflow/project
+      AIRFLOW__CORE__DAGS_FOLDER: /opt/airflow/project/dags
+      AIRFLOW__CORE__LOAD_EXAMPLES: "False"
+      AIRFLOW__API__AUTH_BACKENDS: airflow.api.auth.backend.basic_auth
+      AIRFLOW__API_AUTH__JWT_SECRET: ${AIRFLOW_JWT_SECRET:-forex-lakehouse-dev-jwt-secret-32chars}
+      # Internal Docker network service hostnames
+      KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+      KAFKA_FOREX_TOPIC: ${KAFKA_FOREX_TOPIC:-forex.quotes.raw}
+      S3_ENDPOINT_URL: http://minio:9000
+      S3_ACCESS_KEY: ${S3_ACCESS_KEY:-minioadmin}
+      S3_SECRET_KEY: ${S3_SECRET_KEY:-minioadmin_change_me}
+      S3_BRONZE_BUCKET: ${S3_BRONZE_BUCKET:-forex-bronze}
+      S3_SILVER_BUCKET: ${S3_SILVER_BUCKET:-forex-silver}
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: 5432
+      POSTGRES_DB: ${POSTGRES_DB:-forex_dw}
+      POSTGRES_USER: ${POSTGRES_USER:-forex_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change_me}
+      FOREX_PAIRS: ${FOREX_PAIRS:-USD/EUR,GBP/USD,USD/JPY}
+      TWELVE_DATA_API_KEY: ${TWELVE_DATA_API_KEY:-}
+      AIRFLOW__CORE__EXECUTOR: LocalExecutor
+      AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://${POSTGRES_USER:-forex_user}:${POSTGRES_PASSWORD:-change_me}@postgres:5432/airflow_db
+    volumes:
+      - ..:/opt/airflow/project
+      - airflow_data:/opt/airflow
+      - /var/run/docker.sock:/var/run/docker.sock
+    command: standalone
+
 volumes:
   postgres_data:
+  airflow_data:
