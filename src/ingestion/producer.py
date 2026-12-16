@@ -1,10 +1,12 @@
 import logging
+
 from confluent_kafka import Producer
 from confluent_kafka.admin import AdminClient, NewTopic
 
 from src.config.settings import get_settings
 from src.ingestion.forex_client import OpenERApiClient
 from src.quality.contracts import ForexQuoteEvent
+from src.ingestion.forex_client import get_forex_client
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 logger = logging.getLogger(__name__)
@@ -72,6 +74,9 @@ class ForexKafkaProducer:
 
 if __name__ == "__main__":
     settings = get_settings()
-    client = OpenERApiClient()
-    events = client.fetch_quotes(settings.forex_pairs)
+    #client = OpenERApiClient()
+    #events = client.fetch_quotes(settings.forex_pairs)
+    #ForexKafkaProducer().publish(events)
+    
+    events = get_forex_client().fetch_quotes(settings.forex_pairs)
     ForexKafkaProducer().publish(events)
