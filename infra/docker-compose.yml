@@ -32,8 +32,8 @@ services:
 
   spark-job:
     build:
-      context: .
-      dockerfile: Dockerfile.spark
+      context: ..
+      dockerfile: infra/Dockerfile.spark
     profiles: ["spark"]
     user: root
     working_dir: /app
