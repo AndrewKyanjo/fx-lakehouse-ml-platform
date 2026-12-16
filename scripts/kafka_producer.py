@@ -11,7 +11,7 @@ Usage (from repo root, with venv activated):
 import json
 import random
 import time
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from confluent_kafka import Producer
 
